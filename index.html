@@ -1,0 +1,219 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="description" content="Live cricket scores powered by ESPN Cricinfo RSS feed" />
+  <title>CricLive — Live Cricket Scores</title>
+  <link rel="stylesheet" href="style.css" />
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🏏</text></svg>" />
+</head>
+<body>
+
+  <!-- ── Header ── -->
+  <header class="header">
+    <div class="header-inner">
+      <a class="logo" href=".">
+        <div class="logo-icon">🏏</div>
+        <div class="logo-text">Cric<span>Live</span></div>
+      </a>
+
+      <!-- Search bar -->
+      <div class="search-wrap">
+        <span class="search-icon">⌕</span>
+        <input
+          type="search"
+          class="search-input"
+          id="searchInput"
+          placeholder="Search team or series…"
+          aria-label="Search matches"
+          autocomplete="off"
+        />
+        <button class="search-clear" id="searchClear" aria-label="Clear search" hidden>✕</button>
+      </div>
+
+      <div class="header-right">
+        <div class="match-count-badge" id="matchCount">Loading…</div>
+
+        <!-- Refresh ring button -->
+        <button class="refresh-ring" id="refreshBtn" title="Refresh scores now" aria-label="Refresh scores">
+          <svg viewBox="0 0 38 38" xmlns="http://www.w3.org/2000/svg">
+            <circle class="track"    cx="19" cy="19" r="15" />
+            <circle class="progress" cx="19" cy="19" r="15"
+                    id="refreshProgress"
+                    stroke-dasharray="94.25"
+                    stroke-dashoffset="0" />
+          </svg>
+          <div class="icon">↻</div>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- ── Main ── -->
+  <main class="main">
+
+    <!-- Filter tabs -->
+    <div class="filter-bar" id="filterBar" role="tablist" aria-label="Filter matches">
+      <button class="filter-btn active" data-filter="all"       role="tab" aria-selected="true">All</button>
+      <button class="filter-btn"        data-filter="live"      role="tab" aria-selected="false">🔴 Live</button>
+      <button class="filter-btn"        data-filter="upcoming"  role="tab" aria-selected="false">🗓 Upcoming</button>
+      <button class="filter-btn"        data-filter="completed" role="tab" aria-selected="false">✓ Results</button>
+    </div>
+
+    <!-- ── LIVE SECTION ── -->
+    <section class="match-section" id="liveSection">
+      <div class="section-header">
+        <h2 class="section-title"><span class="dot"></span>Live Scores</h2>
+        <span class="last-updated" id="lastUpdated">Auto-refreshes every 30s</span>
+      </div>
+      <div class="matches-grid" id="liveGrid"></div>
+    </section>
+
+    <!-- ── UPCOMING SECTION ── -->
+    <section class="match-section" id="upcomingSection">
+      <div class="section-header">
+        <h2 class="section-title"><span class="dot amber"></span>Upcoming Matches</h2>
+      </div>
+      <div class="matches-grid" id="upcomingGrid"></div>
+    </section>
+
+    <!-- ── COMPLETED SECTION ── -->
+    <section class="match-section" id="completedSection">
+      <div class="section-header">
+        <h2 class="section-title"><span class="dot blue"></span>Recent Results</h2>
+      </div>
+      <div class="matches-grid" id="completedGrid"></div>
+    </section>
+
+    <!-- No results (search/filter) -->
+    <div class="no-results" id="noResults" hidden>
+      <div class="no-results-icon">🔍</div>
+      <p class="state-title">No matches found</p>
+      <p class="state-sub">Try a different search term or filter.</p>
+    </div>
+
+  </main>
+
+  <!-- ── Match Details Modal ── -->
+  <section class="modal-overlay" id="matchModal" aria-hidden="true" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+    <div class="modal-backdrop" id="modalBackdrop"></div>
+    <div class="modal-inner">
+
+      <!-- Modal header -->
+      <div class="modal-header">
+        <div class="modal-header-left">
+          <p class="modal-kicker" id="modalKicker">LIVE SCORECARD</p>
+          <h2 class="modal-title" id="modalTitle">Match Title</h2>
+          <div class="modal-pills" id="modalPills"></div>
+        </div>
+        <button class="modal-close" id="modalClose" type="button" aria-label="Close">✕</button>
+      </div>
+
+      <!-- Score summary strip -->
+      <div class="score-summary" id="scoreSummary"></div>
+
+      <!-- Tab nav inside modal -->
+      <div class="modal-tabs" id="modalTabs">
+        <button class="modal-tab active" data-tab="scorecard">Scorecard</button>
+        <button class="modal-tab" data-tab="batting">Batsmen</button>
+        <button class="modal-tab" data-tab="bowling">Bowlers</button>
+        <button class="modal-tab" data-tab="info">Match Info</button>
+      </div>
+
+      <!-- Tab panels -->
+      <div class="modal-body" id="modalBody">
+
+        <!-- Scorecard tab -->
+        <div class="tab-panel active" id="tab-scorecard">
+          <div class="scorecard-table-wrap">
+            <table class="scorecard-table" id="scorecardTable">
+              <thead>
+                <tr>
+                  <th>Team</th>
+                  <th>Score</th>
+                  <th>Runs</th>
+                  <th>Wkts</th>
+                  <th>Overs</th>
+                  <th>RR</th>
+                  <th>Status</th>
+                </tr>
+              </thead>
+              <tbody id="scorecardBody"></tbody>
+            </table>
+          </div>
+          <p class="modal-note" id="modalNote"></p>
+        </div>
+
+        <!-- Batsmen tab -->
+        <div class="tab-panel" id="tab-batting">
+          <div class="scorecard-table-wrap">
+            <table class="scorecard-table" id="batsmenTable">
+              <thead>
+                <tr>
+                  <th>Batter</th>
+                  <th>R</th>
+                  <th>B</th>
+                  <th>4s</th>
+                  <th>6s</th>
+                  <th>SR</th>
+                </tr>
+              </thead>
+              <tbody id="batsmenBody"></tbody>
+            </table>
+          </div>
+          <p class="modal-note">Detailed ball-by-ball data sourced from ESPN Cricinfo scorecard.</p>
+        </div>
+
+        <!-- Bowlers tab -->
+        <div class="tab-panel" id="tab-bowling">
+          <div class="scorecard-table-wrap">
+            <table class="scorecard-table" id="bowlersTable">
+              <thead>
+                <tr>
+                  <th>Bowler</th>
+                  <th>O</th>
+                  <th>M</th>
+                  <th>R</th>
+                  <th>W</th>
+                  <th>Econ</th>
+                </tr>
+              </thead>
+              <tbody id="bowlersBody"></tbody>
+            </table>
+          </div>
+          <p class="modal-note">Detailed ball-by-ball data sourced from ESPN Cricinfo scorecard.</p>
+        </div>
+
+        <!-- Match info tab -->
+        <div class="tab-panel" id="tab-info">
+          <div class="info-grid" id="infoGrid"></div>
+        </div>
+
+      </div><!-- /modal-body -->
+
+      <!-- Partnership -->
+      <div class="partnership-strip" id="partnershipStrip" hidden>
+        <div class="partnership-label">Current Partnership</div>
+        <div class="partnership-data" id="partnershipData"></div>
+      </div>
+
+      <!-- Full scorecard link -->
+      <div class="modal-footer" id="modalFooter"></div>
+    </div>
+  </section>
+
+  <!-- ── Footer ── -->
+  <footer class="site-footer">
+    Data sourced from <a href="https://www.espncricinfo.com" target="_blank" rel="noopener">ESPN Cricinfo</a> RSS feed &middot; Refreshes every 30 seconds
+  </footer>
+
+  <!-- ── Toast ── -->
+  <div class="toast" id="toast" role="status" aria-live="polite">
+    <div class="toast-dot"></div>
+    <span id="toastMsg"></span>
+  </div>
+
+  <script src="script.js"></script>
+</body>
+</html>
